@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The geometry of machine learning — a first-principles reference</title>
+<meta name="description" content="Vectors, the dot product, matrices, and rank — the maths behind machine learning, built from the ground up.">
+
+<!--
+  ===========================================================================
+  HOW THIS SCALES  (read before adding content)
+  ---------------------------------------------------------------------------
+  Each topic lives in its own <template id="tpl-tN">. Only ONE topic is ever
+  mounted in the live DOM at a time — the router clones a template in, tears
+  the old one out. So render / scroll / paint cost stays flat no matter how
+  many topics exist. Navigation, search, and prev/next are all built from the
+  templates without mounting them, so the whole table of contents and the
+  full-text search work across everything instantly.
+
+  TO ADD A TOPIC:
+    1. Add  <template id="tpl-t5"><article class="topic" id="t5"
+            data-num="05" data-title="Short title"> …sections… </article></template>
+    2. Add  "t5"  to TOPIC_ORDER in the script.
+    Done. Sidebar, search, prev/next, home cards all update on load.
+
+  SECTION:  <section class="concept" id="unique"><h2>Title</h2> …layers… </section>
+  LAYERS:   .idea (always shown) · <details.more> worked numbers · <details.deep> formal
+  TAGS:     math (forced) · empirical (reality decided) · convention (a choice)
+  TERMS:    <button class="gref" data-term="dot">dot product</button>  → inline popover,
+            defined once in TERMS{} in the script (also powers the Glossary).
+  ===========================================================================
+-->
+
+<style>
+:root{
+  --paper:#F6F8FB; --raised:#FFFFFF;
+  --ink:#19212E; --ink-soft:#3A4556; --muted:#6B7686;
+  --rule:#DBE2EA; --accent:#1763C7; --accent-soft:#E8EFF9;
+  --math:#1763C7; --math-bg:#E8EFF9;
+  --empirical:#0E6B53; --empirical-bg:#E1F0EB;
+  --convention:#8A5A12; --convention-bg:#F3EBDA;
+  --topbar:56px; --side:266px; --maxw:44rem;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);
+  font-size:1.0625rem;line-height:1.72;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+
+.progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--accent);z-index:60;transition:width .08s linear}
+.topbar{position:sticky;top:0;z-index:50;height:var(--topbar);display:flex;align-items:center;gap:.7rem;
+  padding:0 1rem;background:rgba(246,248,251,.94);border-bottom:1px solid var(--rule)}
+.menu-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex:0 0 auto;
+  border:1px solid var(--rule);background:var(--raised);border-radius:9px;cursor:pointer;color:var(--ink)}
+.menu-btn svg{width:18px;height:18px}
+.brand{display:flex;align-items:baseline;gap:.55rem;min-width:0;flex:1 1 auto;overflow:hidden}
+.brand .mark{font-family:var(--mono);font-size:.78rem;letter-spacing:.06em;color:var(--accent);flex:0 0 auto;cursor:pointer}
+.brand .here{font-family:var(--mono);font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search-wrap{flex:0 0 auto;position:relative}
+.search-input{font-family:var(--mono);font-size:.8rem;width:150px;max-width:42vw;height:38px;
+  border:1px solid var(--rule);background:var(--raised);border-radius:9px;padding:0 .7rem 0 1.9rem;color:var(--ink)}
+.search-input::placeholder{color:var(--muted)}
+.search-wrap>svg{position:absolute;left:.55rem;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none}
+@media (min-width:720px){.search-input{width:210px}}
+
+.shell{display:flex;align-items:flex-start}
+.sidenav{flex:0 0 var(--side);width:var(--side);position:sticky;top:var(--topbar);align-self:flex-start;
+  height:calc(100vh - var(--topbar));overflow-y:auto;border-right:1px solid var(--rule);padding:1.4rem 0 3rem;background:var(--paper)}
+.nav-label{font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);padding:0 1.3rem;margin:0 0 .6rem}
+.topic-group{margin:0 0 .15rem}
+.topic-toggle{display:flex;align-items:center;gap:.5rem;width:100%;text-align:left;cursor:pointer;background:none;border:none;
+  font-family:var(--mono);font-size:.82rem;color:var(--ink);padding:.5rem 1.3rem;line-height:1.35}
+.topic-toggle .tnum{color:var(--accent);font-weight:600}
+.topic-toggle:hover{color:var(--accent)}
+.topic-group.active>.topic-toggle{color:var(--accent)}
+.sec-list{list-style:none;margin:0 0 .4rem;padding:0;max-height:0;overflow:hidden;transition:max-height .25s ease}
+.topic-group.open .sec-list{max-height:60rem}
+.sec-list a{display:block;text-decoration:none;color:var(--ink-soft);font-size:.92rem;line-height:1.35;padding:.32rem 1.3rem .32rem 2.4rem;border-left:2px solid transparent;cursor:pointer}
+.sec-list a:hover{color:var(--accent)}
+.sec-list a.active{color:var(--accent);border-left-color:var(--accent);background:var(--accent-soft)}
+
+.content{flex:1 1 auto;min-width:0}
+.reading{max-width:var(--maxw);margin:0 auto;padding:0 1.25rem}
+@media (min-width:720px){.reading{padding:0 2rem}}
+#host{animation:fade .22s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:0 0 .5rem}
+.eyebrow .marker{color:var(--accent)}
+h1.title{font-size:clamp(2.2rem,8vw,3rem);line-height:1.04;font-weight:600;letter-spacing:-.01em;margin:.15rem 0 .6rem}
+h2{font-size:clamp(1.4rem,5vw,1.65rem);line-height:1.2;font-weight:600;letter-spacing:-.005em;margin:0 0 .7rem}
+h3.topic-title{font-size:clamp(1.7rem,6vw,2.1rem)}
+p{margin:0 0 1rem}
+a{color:var(--accent);text-underline-offset:2px}
+
+.hero{padding:3rem 0 1.6rem;border-bottom:1px solid var(--rule);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);
+  background-size:34px 34px;-webkit-mask-image:radial-gradient(120% 80% at 88% 0%,#000,transparent 60%);
+  mask-image:radial-gradient(120% 80% at 88% 0%,#000,transparent 60%);opacity:.5}
+.hero .reading{position:relative;z-index:1}
+.dek{font-size:1.16rem;color:var(--ink-soft);max-width:34rem;margin:0 0 1.4rem}
+.dek b{font-weight:600;color:var(--ink)}
+.howto{font-family:var(--mono);font-size:.74rem;line-height:1.7;color:var(--muted);background:var(--raised);border:1px solid var(--rule);border-radius:10px;padding:.8rem .95rem}
+.howto b{color:var(--ink)}
+
+.cards{display:grid;gap:.9rem;padding:1.8rem 0 1rem}
+@media (min-width:560px){.cards{grid-template-columns:1fr 1fr}}
+.card{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--rule);border-radius:12px;background:var(--raised);padding:1.1rem 1.15rem}
+.card:hover{border-color:var(--accent)}
+.card .c-num{font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;color:var(--accent)}
+.card .c-ttl{font-size:1.16rem;font-weight:600;margin:.25rem 0 .35rem;letter-spacing:-.005em}
+.card .c-sub{font-size:.96rem;color:var(--muted);line-height:1.5}
+
+.topic-head{padding:2.4rem 0 .4rem;border-bottom:1px solid var(--rule)}
+.topic-head .lede{font-size:1.12rem;color:var(--ink-soft);margin:.2rem 0 .3rem}
+.concept{padding:2.1rem 0;border-bottom:1px solid var(--rule);scroll-margin-top:calc(var(--topbar) + 12px);content-visibility:auto;contain-intrinsic-size:auto 320px}
+.idea{font-size:1.1rem}
+.idea .lead{font-size:1.15rem}
+
+.question{border-left:3px solid var(--accent);background:var(--accent-soft);padding:.7rem .95rem;border-radius:0 8px 8px 0;margin:1.1rem 0 .2rem;font-size:1.01rem}
+.question .q-label{display:block;font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:.2rem}
+
+details.more,details.deep{margin:1.1rem 0 0;border:1px solid var(--rule);border-radius:10px;background:var(--raised);overflow:hidden}
+details summary{cursor:pointer;list-style:none;font-family:var(--mono);font-size:.78rem;letter-spacing:.04em;padding:.8rem .95rem;color:var(--ink-soft);display:flex;align-items:center;gap:.6rem;user-select:none}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"+";color:var(--accent);font-weight:700;font-size:1rem;width:1rem;text-align:center;flex:0 0 auto}
+details[open] summary::before{content:"–"}
+details.deep summary{color:var(--accent)}
+.disc-body{padding:.2rem .95rem 1.05rem}
+.disc-body>:first-child{margin-top:0}
+details[open] .disc-body{animation:reveal .26s ease}
+@keyframes reveal{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+
+.eq{font-family:var(--mono);font-size:.97rem;line-height:1.65;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:.7rem .9rem;margin:.9rem 0;overflow-x:auto}
+.m{font-family:var(--serif);font-style:italic}
+.m sub,.m sup{font-style:normal}
+.tag{display:inline-block;font-family:var(--mono);font-size:.64rem;letter-spacing:.05em;text-transform:uppercase;padding:.12rem .45rem;border-radius:5px;vertical-align:.08em;font-style:normal;white-space:nowrap}
+.tag.math{color:var(--math);background:var(--math-bg)}
+.tag.empirical{color:var(--empirical);background:var(--empirical-bg)}
+.tag.convention{color:var(--convention);background:var(--convention-bg)}
+.term-card{border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;background:var(--raised);padding:.85rem 1rem;margin:1.1rem 0}
+.term-card h4{margin:0 0 .55rem;font-family:var(--mono);font-size:.92rem;color:var(--ink)}
+.term-card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.25rem .8rem}
+.term-card dt{font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:.18rem}
+.term-card dd{margin:0;font-size:.97rem}
+.gref{font:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer;border-bottom:1.5px dotted var(--accent)}
+ul.clean{list-style:none;margin:.4rem 0 0;padding:0}
+ul.clean li{position:relative;padding-left:1.5rem;margin:0 0 .7rem}
+ul.clean li::before{content:"→";position:absolute;left:0;color:var(--accent)}
+figure{margin:1.3rem 0;text-align:center}
+figure svg{max-width:100%;height:auto}
+figcaption{font-size:.9rem;color:var(--muted);margin-top:.5rem;line-height:1.5}
+
+.prevnext{display:flex;gap:.8rem;padding:1.8rem 0 2.4rem}
+.pn{flex:1 1 0;min-width:0;display:block;text-decoration:none;border:1px solid var(--rule);border-radius:10px;background:var(--raised);padding:.8rem .95rem;color:var(--ink);cursor:pointer}
+.pn:hover{border-color:var(--accent)}
+.pn .dir{font-family:var(--mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.pn .ttl{font-family:var(--mono);font-size:.86rem;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pn.next{text-align:right}
+.pn.disabled{opacity:.4;pointer-events:none}
+
+.glossary dt{font-family:var(--mono);font-weight:600;color:var(--ink);margin:1.2rem 0 .15rem;scroll-margin-top:calc(var(--topbar) + 12px)}
+.glossary dd{margin:0;color:var(--ink-soft)}
+footer{padding:2rem 0 4rem;color:var(--muted);font-size:.92rem}
+
+.backdrop{position:fixed;inset:0;background:rgba(20,28,40,.34);z-index:55;opacity:0;visibility:hidden;transition:opacity .18s}
+.backdrop.show{opacity:1;visibility:visible}
+.panel{position:fixed;top:calc(var(--topbar) + 8px);left:50%;transform:translateX(-50%);z-index:58;width:min(640px,92vw);
+  max-height:74vh;overflow-y:auto;background:var(--raised);border:1px solid var(--rule);border-radius:14px;
+  box-shadow:0 18px 50px rgba(20,28,40,.18);padding:.5rem;display:none}
+.panel.show{display:block}
+.panel .hint{font-family:var(--mono);font-size:.72rem;color:var(--muted);padding:.6rem .7rem}
+.result{display:block;text-decoration:none;color:var(--ink);padding:.6rem .7rem;border-radius:9px;cursor:pointer}
+.result:hover,.result.kbd{background:var(--accent-soft)}
+.result .r-top{font-family:var(--mono);font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.result .r-ttl{font-size:1rem;margin:.1rem 0 .12rem}
+.result .r-snip{font-size:.88rem;color:var(--muted);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.term-pop{position:fixed;left:50%;transform:translateX(-50%);z-index:58;width:min(420px,92vw);background:var(--raised);
+  border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:0 12px 12px 0;box-shadow:0 18px 50px rgba(20,28,40,.18);padding:.95rem 1.05rem;display:none}
+.term-pop.show{display:block}
+.term-pop h4{margin:0 0 .55rem;font-family:var(--mono);font-size:.95rem;color:var(--ink)}
+.term-pop dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.25rem .8rem}
+.term-pop dt{font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:.18rem}
+.term-pop dd{margin:0;font-size:.97rem}
+
+@media (max-width:719px){
+  .sidenav{position:fixed;top:var(--topbar);bottom:0;left:0;z-index:57;width:84vw;max-width:320px;transform:translateX(-102%);transition:transform .24s ease;box-shadow:0 0 40px rgba(20,28,40,.18)}
+  .sidenav.open{transform:none}
+}
+@media (min-width:720px){.menu-btn{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto}}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="Open navigation" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <div class="brand">
+    <span class="mark" id="homeLink">ML·MATHS</span>
+    <span class="here" id="hereLabel">Home</span>
+  </div>
+  <div class="search-wrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input class="search-input" id="search" type="search" placeholder="Search  /" autocomplete="off" aria-label="Search the reference">
+  </div>
+</header>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="panel" id="searchPanel" role="listbox" aria-label="Search results"></div>
+<div class="term-pop" id="termPop" role="dialog" aria-label="Term definition"></div>
+
+<div class="shell">
+  <nav class="sidenav" id="sidenav" aria-label="Contents">
+    <p class="nav-label">Contents</p>
+    <div id="navList"></div>
+  </nav>
+  <div class="content">
+    <div id="host" class="reading"></div>
+  </div>
+</div>
+
+<template id="tpl-t1"><article class="topic" id="t1" data-num="01" data-title="Vectors">
+  <header class="topic-head">
+    <p class="eyebrow"><span class="marker">Part 01</span></p>
+    <h3 class="topic-title">Vectors</h3>
+    <p class="lede">Machine learning runs on one move repeated millions of times: measuring how much two arrows agree. A vector is the arrow; everything else is built on it.</p>
+  </header>
+
+  <section class="concept" id="v-problem">
+    <p class="eyebrow"><span class="marker">01</span> · The problem</p>
+    <h2>What is a vector even for?</h2>
+    <div class="idea">
+      <p class="lead">A machine can only do arithmetic. So before it can learn anything about a word, an image, or a person, that thing must become numbers — and not just any numbers. They must be arranged so that <em>relationships survive</em>: similar things end up close together, related things point the same way.</p>
+      <p>A vector is the object that pulls this off. It turns "similar", "relevant", and "aligned" into quantities a machine can compute and gradually adjust — and gradual adjustment is exactly what learning is.</p>
+    </div>
+    <div class="question"><span class="q-label">The question it answers</span>How do you turn meaning into numbers a machine can compute with — and improve by nudging?</div>
+  </section>
+
+  <section class="concept" id="v-object">
+    <p class="eyebrow"><span class="marker">02</span> · The object</p>
+    <h2>A direction and a length — not a list</h2>
+    <div class="idea">
+      <p>A vector is an arrow. It has a <b>direction</b> (which way it points) and a <b>magnitude</b> (how long it is). The list of numbers you usually see, like (3,&nbsp;1), is just the arrow's address on a chosen grid — three steps along one axis, one along another. The arrow is the real thing; the list is bookkeeping.</p>
+      <p>Why this matters: the same arrow is written as different lists if you change the grid, yet it is the same arrow. In machine learning, choosing a <em>good grid</em> — a good set of coordinates — is half the game.</p>
+    </div>
+    <details class="more"><summary>+ the worked numbers</summary><div class="disc-body">
+      <p>Two ways to combine arrows, both of which you will see constantly:</p>
+      <p><b>Adding</b> = walk one then the other. (3,1) + (1,2) = (4,3): go 3 east and 1 north, then 1 east and 2 north — you land at 4 east, 3 north.</p>
+      <p><b>Scaling</b> = stretch or shrink without turning. 2 × (3,1) = (6,2): same direction, twice as long. −1 × (3,1) = (−3,−1): same line, opposite way.</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="v-dot">
+    <p class="eyebrow"><span class="marker">03</span> · The core operation</p>
+    <h2>The dot product: how much do two arrows agree?</h2>
+    <div class="idea">
+      <p>The <button class="gref" data-term="dot">dot product</button> takes two vectors and returns a single number measuring how much they point the same way. Large and positive means strongly aligned; <b>zero means perpendicular</b> — no agreement; negative means they point against each other.</p>
+      <p>The clean way to picture it is <button class="gref" data-term="proj">projection</button>: lay one arrow's shadow onto the other's direction, and read off the shadow's length. That length is what the dot product captures.</p>
+    </div>
+    <div class="term-card"><h4>dot product</h4><dl>
+      <dt>Meaning</dt><dd>One number saying how much two vectors point the same way.</dd>
+      <dt>Why it exists</dt><dd>Every comparison in ML — similarity, relevance, a neuron firing — needs a single, cheap, adjustable agreement score.</dd>
+      <dt>Example</dt><dd>(1,2)·(3,1) = 1×3 + 2×1 = 5 — a positive score, so they partly agree.</dd>
+    </dl></div>
+    <details class="more"><summary>+ the worked numbers</summary><div class="disc-body">
+      <p>Take <span class="m">w</span> = (1,2) and <span class="m">x</span> = (3,1). Two routes, always the same answer.</p>
+      <div class="eq"><span class="m">w</span> · <span class="m">x</span> = (1)(3) + (2)(1) = <b>5</b></div>
+      <div class="eq">|<span class="m">w</span>| = √5 ,&nbsp; |<span class="m">x</span>| = √10 ,&nbsp; cos&theta; = 5/√50 = 1/√2 → &theta; = 45°<br>|<span class="m">w</span>||<span class="m">x</span>|cos&theta; = √5 · √10 · (1/√2) = √25 = <b>5</b> ✓</div>
+      <p>The shadow of <span class="m">x</span> on <span class="m">w</span>'s direction has length <span class="m">w</span>·<span class="m">x</span> / |<span class="m">w</span>| = 5/√5 ≈ <b>2.24</b> — how far <span class="m">x</span> reaches in <span class="m">w</span>'s direction.</p>
+    </div></details>
+    <details class="deep"><summary>+ go deeper: the formal version</summary><div class="disc-body">
+      <div class="eq"><span class="m">a</span> · <span class="m">b</span> = &Sigma;<sub>i</sub> a<sub>i</sub>b<sub>i</sub> = |<span class="m">a</span>||<span class="m">b</span>|cos&theta; &nbsp;<span class="tag math">math</span></div>
+      <p>The left form is what a computer runs; the right form is what it means. Both are forced — there is no choice, it follows from the geometry. Divide both lengths out and you keep only the angle: that is <button class="gref" data-term="cos">cosine similarity</button>. Choosing cosine over the raw dot product is an <span class="tag empirical">empirical</span> call — you do it when magnitude is noise (a long document versus a short one on the same topic).</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="v-neuron">
+    <p class="eyebrow"><span class="marker">04</span> · The payoff</p>
+    <h2>A neuron is just a dot product</h2>
+    <div class="idea">
+      <p>Here is where it becomes machine learning. An artificial <button class="gref" data-term="neuron">neuron</button> carries its own arrow, called its <b>weights</b>. When an input arrives, the neuron asks exactly one question: <em>how much does this input point in my direction?</em> That question is a dot product.</p>
+      <p>So <b>learning is the search for good directions to ask about</b>. Stack many neurons and you ask many questions at once; stack layers and you ask questions about the answers. The whole tower is built from this one move.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 520 360" role="img" aria-label="A neuron projects an input onto its own weight direction; the shadow length is the score, and a perpendicular line marks where the score is zero.">
+        <line x1="40" y1="300" x2="500" y2="300" stroke="#DBE2EA"/><line x1="80" y1="330" x2="80" y2="60" stroke="#DBE2EA"/>
+        <text x="492" y="318" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="12" fill="#6B7686">feature 1</text>
+        <text x="90" y="72" font-family="ui-monospace,Menlo,monospace" font-size="12" fill="#6B7686">feature 2</text>
+        <line x1="0" y1="340" x2="220" y2="230" stroke="#6B7686" stroke-dasharray="5 5" opacity="0.5"/>
+        <text x="226" y="232" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6B7686" opacity="0.85">w·x = 0</text>
+        <line x1="80" y1="300" x2="185" y2="90" stroke="#1763C7" stroke-dasharray="3 3" opacity="0.45"/>
+        <line x1="290" y1="230" x2="150" y2="160" stroke="#6B7686" stroke-width="1.4" stroke-dasharray="4 4"/>
+        <line x1="80" y1="300" x2="150" y2="160" stroke="#1763C7" stroke-width="3.5"/><polygon points="150,160 144,174 159,169" fill="#1763C7"/>
+        <text x="158" y="150" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#1763C7">w — neuron's direction</text>
+        <line x1="80" y1="300" x2="290" y2="230" stroke="#B45309" stroke-width="3.5"/><polygon points="290,230 276,227 282,241" fill="#B45309"/>
+        <circle cx="290" cy="230" r="4" fill="#B45309"/><text x="298" y="228" font-family="ui-monospace,Menlo,monospace" font-size="13" fill="#B45309">x — an input</text>
+        <circle cx="150" cy="160" r="4" fill="#1763C7"/>
+        <text x="18" y="232" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6B7686">shadow</text><text x="18" y="248" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6B7686">= √5</text>
+      </svg>
+      <figcaption>The neuron projects the input onto its own direction. Anything on the dashed line scores zero — the neuron is neutral about it.</figcaption>
+    </figure>
+    <details class="more"><summary>+ the worked numbers</summary><div class="disc-body">
+      <p>A neuron computes <span class="m">w</span>·<span class="m">x</span> + <span class="m">b</span>, where <span class="m">b</span> is a bias that shifts the threshold. With <span class="m">w</span>=(1,2), <span class="m">x</span>=(3,1), <span class="m">b</span>=−4:</p>
+      <div class="eq"><span class="m">w</span>·<span class="m">x</span> + <span class="m">b</span> = 5 − 4 = 1 &nbsp;(positive → the "yes" side)</div>
+      <p>Change the weights and you change the question; that change is what training does.</p>
+    </div></details>
+    <details class="deep"><summary>+ go deeper: layers, attention, the gradient</summary><div class="disc-body">
+      <p>A layer of neurons stacks one weight-arrow per neuron into the rows of a matrix, so the layer is a batch of dot products computed at once: <span class="m">W</span><span class="m">x</span> + <span class="m">b</span>. Writing data as columns and weights as rows is <span class="tag convention">convention</span>.</p>
+      <p>Attention scores relevance as <span class="m">Q</span>·<span class="m">K</span> — a dot product asking how much what one token <em>seeks</em> aligns with what another <em>offers</em>. And the gradient that training follows is itself a vector — the steepest-uphill direction — with each step moving against it. <span class="tag math">math</span></p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="v-highdim">
+    <p class="eyebrow"><span class="marker">05</span> · The leap</p>
+    <h2>From space you can see to space you can't</h2>
+    <div class="idea">
+      <p>On paper a vector lives in two or three dimensions. In machine learning it lives in hundreds. Each axis is no longer "north" or "east" — it is a <button class="gref" data-term="feat">feature</button> or a learned coordinate of meaning.</p>
+      <p>You lose the picture, but you lose <em>nothing else</em>. The angle between two 300-dimensional arrows is just as real, and just as computable, as the angle between two arrows on a page. The dot product does not care how many dimensions there are.</p>
+    </div>
+    <details class="deep"><summary>+ go deeper: why high dimensions are strange</summary><div class="disc-body">
+      <p>Something with no everyday parallel happens up there: pick two directions at random in a high-dimensional space and they are almost always <em>nearly perpendicular</em>. The typical cosine shrinks roughly like 1/√d.</p>
+      <div class="eq">d = 10,000 → typical cosine between random vectors ≈ ±0.01 &nbsp;<span class="tag math">math</span></div>
+      <p>So when an embedding reports a cosine of 0.6 between two words, that is not "moderately similar" — it is astronomically non-random. Alignment is a rare, loud signal, which is exactly <em>why</em> the dot product carries so much information in ML.</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="v-not">
+    <p class="eyebrow"><span class="marker">06</span> · Guardrails</p>
+    <h2>What a vector is not</h2>
+    <div class="idea"><ul class="clean">
+      <li><b>Not just a list of numbers.</b> The list is one address on one grid; change the grid and the numbers change while the arrow stays put.</li>
+      <li><b>Aligned is not identical.</b> The dot product rewards both pointing-the-same-way and being long; two arrows can agree in direction yet differ wildly in length.</li>
+      <li><b>3-D intuition does not transfer cleanly.</b> In high dimensions almost everything is nearly perpendicular to everything — a fact that feels wrong but is the engine behind why similarity scores mean something.</li>
+    </ul></div>
+  </section>
+
+  <section class="concept" id="v-assumption">
+    <p class="eyebrow"><span class="marker">07</span> · The fine print</p>
+    <h2>The assumption hiding underneath</h2>
+    <div class="idea">
+      <p>The dot product only measures <em>meaning</em> if the space was built so geometry lines up with meaning. Feed in raw pixels and two photos of the same cat, shifted by one pixel, sit far apart — the geometry barely tracks "same cat".</p>
+      <p>So the quiet assumption is that <b>a good coordinate system already exists</b>. The whole job of representation learning is to <em>build</em> one — to bend the space until plain dot products mean what we want. The dot product is exactly as smart as the space it runs in, and not one bit more. <span class="tag empirical">empirical</span></p>
+    </div>
+  </section>
+</article></template>
+<template id="tpl-t2"><article class="topic" id="t2" data-num="02" data-title="Why the dot product wins">
+  <header class="topic-head">
+    <p class="eyebrow"><span class="marker">Part 02</span></p>
+    <h3 class="topic-title">Why the dot product wins</h3>
+    <p class="lede">Distance feels like the obvious way to measure similarity. It lost the centre of machine learning. Here is the contest, why the dot product won, and the bill the winner quietly pays.</p>
+  </header>
+
+  <section class="concept" id="d-problem">
+    <p class="eyebrow"><span class="marker">01</span> · The problem</p>
+    <h2>One number, a billion times a second</h2>
+    <div class="idea">
+      <p class="lead">A neural network and a search engine both need a single number that says "how much do these two vectors agree?" — computed constantly, <b>differentiable</b> so the model can learn by nudging, and <b>fast</b> so training finishes this decade.</p>
+      <p>So the real question is not "what is similarity" in the abstract. It is: which agreement function should be the hardware-level primitive — the operation everything else is built from? Pick badly and one of three things breaks: learning (not differentiable), speed (does not parallelise), or fidelity (the number does not track what you mean by "similar").</p>
+    </div>
+  </section>
+
+  <section class="concept" id="d-candidates">
+    <p class="eyebrow"><span class="marker">02</span> · The space of answers</p>
+    <h2>Three reasonable candidates</h2>
+    <div class="idea">
+      <p>Before naming a winner, here are three honest options — a newcomer would find all three sensible.</p>
+      <ul class="clean">
+        <li><b>Distance.</b> Similar means <em>close</em>: score by how near the two arrows' tips are. The most intuitive choice, and the basis of <button class="gref" data-term="kernel">kernel</button> methods, k-nearest-neighbours, and <button class="gref" data-term="rbf">RBF</button> networks.</li>
+        <li><b>Dot product.</b> The rawest measure of alignment, magnitude included.</li>
+        <li><b>Cosine.</b> The purest alignment — angle only, with length divided out.</li>
+      </ul>
+      <p>A newcomer almost always reaches for distance — "similar" obviously means "near". For the core primitive that instinct is wrong, and seeing exactly why is the whole lesson.</p>
+    </div>
+  </section>
+
+  <section class="concept" id="d-selection">
+    <p class="eyebrow"><span class="marker">03</span> · The selection</p>
+    <h2>Why the dot product took the core slot</h2>
+    <div class="idea">
+      <p>Three reasons, of three different kinds.</p>
+      <p><b>Distance is built from the dot product</b> — its formula contains the dot product as its only term that mixes both vectors, so the dot product is the more basic object. <span class="tag math">math</span></p>
+      <p><b>A layer is a dense matrix multiply</b>, which is exactly the operation GPUs run at peak speed — the highest <button class="gref" data-term="thru">throughput</button>. Distance-based layers do not collapse into one dense multiply as cleanly, and the methods that used them scaled far worse. <span class="tag empirical">empirical</span></p>
+      <p><b>Its gradient is the cleanest possible.</b> The change in <span class="m">w</span>·<span class="m">x</span> with respect to <span class="m">w</span> is simply <span class="m">x</span>; with respect to <span class="m">x</span> it is <span class="m">w</span>. Cleaner gradients mean cheaper, more stable learning. <span class="tag math">math</span></p>
+    </div>
+    <details class="deep"><summary>+ go deeper: distance contains the dot product</summary><div class="disc-body">
+      <div class="eq">‖<span class="m">a</span> − <span class="m">b</span>‖² = ‖<span class="m">a</span>‖² − 2(<span class="m">a</span>·<span class="m">b</span>) + ‖<span class="m">b</span>‖²</div>
+      <p>The only term that depends on <em>both</em> vectors interacting is −2(<span class="m">a</span>·<span class="m">b</span>). Distance is assembled from the dot product, so it cannot be the more fundamental of the two. One honest caveat: <em>why</em> deep dot-product networks overtook distance/kernel methods around 2012 on high-dimensional data is still partly debated (learned features vs fixed kernels, plus sheer scale). The hardware and gradient arguments are solid; that single causal story is interpretive.</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="d-disagree">
+    <p class="eyebrow"><span class="marker">04</span> · Worked example</p>
+    <h2>Watch the three measures disagree</h2>
+    <div class="idea">
+      <p>On the same data the three give different verdicts — proof the choice is not cosmetic. Query <span class="m">q</span>=(2,2). Candidate <span class="m">u</span>=(4,4) points the same way but is bigger; candidate <span class="m">v</span>=(1,3) is a different direction but a similar size.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 520 360" role="img" aria-label="Query q with two candidates. u lies on q's ray but far out; v is off the ray but physically closer. Dot product and cosine pick u; distance picks v.">
+        <line x1="40" y1="300" x2="500" y2="300" stroke="#DBE2EA"/><line x1="80" y1="330" x2="80" y2="60" stroke="#DBE2EA"/>
+        <line x1="80" y1="300" x2="370" y2="80" stroke="#6B7686" stroke-dasharray="5 5" opacity="0.45"/>
+        <text x="376" y="78" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6B7686" opacity="0.8">q direction</text>
+        <line x1="200" y1="220" x2="320" y2="100" stroke="#6B7686" stroke-dasharray="4 4" opacity="0.7"/>
+        <text x="300" y="178" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6B7686">‖q−u‖=√8</text>
+        <line x1="200" y1="220" x2="140" y2="160" stroke="#6B7686" stroke-dasharray="4 4" opacity="0.7"/>
+        <text x="92" y="150" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6B7686">‖q−v‖=√2</text>
+        <line x1="80" y1="300" x2="200" y2="220" stroke="#6B7686" stroke-width="3.2"/><polygon points="200,220 187,219 193,232" fill="#6B7686"/>
+        <text x="206" y="234" font-family="ui-monospace,Menlo,monospace" font-size="12" fill="#3A4556">q (query)</text>
+        <line x1="80" y1="300" x2="140" y2="160" stroke="#B45309" stroke-width="3.2"/><polygon points="140,160 130,170 144,167" fill="#B45309"/>
+        <text x="120" y="150" font-family="ui-monospace,Menlo,monospace" font-size="12" fill="#B45309">v — near, off-angle</text>
+        <circle cx="320" cy="100" r="5" fill="#1763C7"/>
+        <text x="328" y="98" font-family="ui-monospace,Menlo,monospace" font-size="12" fill="#1763C7">u — aligned, far</text>
+        <text x="300" y="290" font-family="ui-monospace,Menlo,monospace" font-size="11.5" fill="#6B7686">dot &amp; cosine pick u · distance picks v</text>
+      </svg>
+      <figcaption>u sits on q's ray (perfect alignment) but far out; v is off-angle yet physically closer. Dot and cosine reward alignment; distance rewards proximity, and disagrees.</figcaption>
+    </figure>
+    <details class="more"><summary>+ the worked numbers</summary><div class="disc-body">
+      <div class="eq">dot:&nbsp; q·u = 16 ,&nbsp; q·v = 8 &nbsp;→ <b>u</b><br>cosine:&nbsp; cos(q,u) = 16/√256 = 1.0 ,&nbsp; cos(q,v) = 8/√80 ≈ 0.894 &nbsp;→ <b>u</b><br>distance:&nbsp; ‖q−u‖ = √8 ≈ 2.83 ,&nbsp; ‖q−v‖ = √2 ≈ 1.41 &nbsp;→ <b>v</b></div>
+      <p>Check the identity from the last section: ‖q−u‖² = 8 − 2(16) + 32 = 8 ✓ — the −2(q·u) term sits right inside the distance. Distance calls the perfectly-aligned <span class="m">u</span> "dissimilar" purely because it is large — usually the wrong call for meaning.</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="d-bill">
+    <p class="eyebrow"><span class="marker">05</span> · The bill</p>
+    <h2>What the dot product makes you pay</h2>
+    <div class="idea">
+      <p>The dot product is magnitude-sensitive and unbounded, so magnitudes can run wild. The rest of the architecture spends real effort taming them — that is the price of the speed.</p>
+    </div>
+    <div class="term-card"><h4>normalization</h4><dl>
+      <dt>Meaning</dt><dd>Rescaling numbers to a common range so none dominates by sheer size.</dd>
+      <dt>Why it exists</dt><dd>A dot product is a sum of products; a feature in big units swamps the sum regardless of relevance.</dd>
+      <dt>Example</dt><dd>Income 50,000 vs experience 10 — without rescaling, income controls every score. Standardize each feature first.</dd>
+    </dl></div>
+    <div class="term-card"><h4>the √d<sub>k</sub> in attention</h4><dl>
+      <dt>Meaning</dt><dd>A divisor — the square root of the dimension — that shrinks a dot product back to a sane size before a softmax.</dd>
+      <dt>Why it exists</dt><dd>Dot products grow with dimension; left raw they saturate the softmax and the gradient vanishes.</dd>
+      <dt>Example</dt><dd>At d=64 scores sit near ±8; dividing by √64 = 8 brings them to ±1, keeping the softmax responsive.</dd>
+    </dl></div>
+    <div class="idea">
+      <p>Two more costs worth naming. The dot product measures only <b>linear</b> alignment — one of these cannot capture "agree on this <em>or</em> that but not both", which is why depth and nonlinearity exist. And it is <b>not a pure similarity</b>: it fuses "how aligned" with "how big", so when you genuinely want similarity alone you bolt on cosine, paying a division and a snag at the zero vector.</p>
+    </div>
+  </section>
+
+  <section class="concept" id="d-resolution">
+    <p class="eyebrow"><span class="marker">06</span> · The resolution</p>
+    <h2>Where distance still wins — and the modern truce</h2>
+    <div class="idea">
+      <p>Distance did not lose everywhere. In small-data, low-dimensional, smooth settings, distance-based kernel and RBF methods can still beat deep nets. It lost the <em>core primitive of large-scale deep learning</em>, not the whole field.</p>
+      <p>The modern resolution turns the kernel idea inside out. A kernel <em>fixes</em> a clever warp of the space by hand so a dot product there means something. A deep network instead <b>learns the warp</b>, so that a plain, cheap dot product in the learned space is enough. You do not pick a fancier similarity — you learn a space where the cheapest one suffices.</p>
+    </div>
+    <details class="deep"><summary>+ go deeper: the two rejected siblings, grounded</summary><div class="disc-body">
+      <div class="term-card" style="margin-top:.2rem"><h4>kernel</h4><dl>
+        <dt>Meaning</dt><dd>A function returning a similarity that secretly equals a dot product in some transformed space.</dd>
+        <dt>Why it exists</dt><dd>Data unsplittable in raw coordinates can become splittable after a warp — cheaply, without building the space.</dd>
+        <dt>Example</dt><dd>(a·b)² is the dot product in a space of squared and cross features: (1,2)·(3,0) = 3, squared = 9.</dd>
+      </dl></div>
+      <div class="term-card"><h4>RBF (radial basis function)</h4><dl>
+        <dt>Meaning</dt><dd>A bump whose value depends only on distance from a centre — high near it, fading away.</dd>
+        <dt>Why it exists</dt><dd>To make a unit that fires for a <em>neighbourhood</em>, which no flat dot-product boundary can express.</dd>
+        <dt>Example</dt><dd>exp(−‖a−b‖²): 1 at the centre, ≈0.61 at distance 1, ≈0.011 at distance 3.</dd>
+      </dl></div>
+      <p><b>The verdict, in one line:</b> the dot product is superior on throughput, gradient simplicity, and composability; inferior on pure-similarity interpretability (cosine wins) and in the small-data smooth regime (kernels win). Its superiority is contextual — it owns the large-scale, high-dimensional, GPU-trained world.</p>
+    </div></details>
+  </section>
+</article></template>
+<template id="tpl-t3"><article class="topic" id="t3" data-num="03" data-title="Matrices as transformations">
+  <header class="topic-head">
+    <p class="eyebrow"><span class="marker">Part 03</span></p>
+    <h3 class="topic-title">Matrices as transformations</h3>
+    <p class="lede">A matrix is not a grid of numbers. It is a way of moving space — and that is the only view that makes a deep network interpretable.</p>
+  </header>
+
+  <section class="concept" id="m-problem">
+    <p class="eyebrow"><span class="marker">01</span> · The problem</p>
+    <h2>Many questions, then questions about the answers</h2>
+    <div class="idea">
+      <p class="lead">One neuron asks one question and returns one number. Real tasks need many questions answered at once, bundled into a new vector, then more questions asked of those answers, stage after stage.</p>
+      <p>A matrix does both: it turns a vector into a new vector by a fixed set of linear rules, and it <em>composes</em> cleanly so one stage feeds the next. And it lets you see what a layer does to the data as a whole — stretch it, rotate it, shear it, flatten it. Without that view, a network is an inscrutable pile of multiplications.</p>
+    </div>
+  </section>
+
+  <section class="concept" id="m-two">
+    <p class="eyebrow"><span class="marker">02</span> · Two readings</p>
+    <h2>Rows are questions; columns are where the axes land</h2>
+    <div class="idea">
+      <p>Same arithmetic, two stories. <b>Rows:</b> each row is a weight-arrow, so the matrix asks one dot product per row and stacks the answers — the neuron view from Part 1. <b>Columns:</b> a linear map is pinned down entirely by where it sends the basis arrows, and those landing spots <em>are</em> the columns. The matrix picks up the whole grid and moves it; your vector is carried along rigidly.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 520 340" role="img" aria-label="Left: the standard grid with basis arrows e1 and e2. Right: after W, the axes land at the matrix columns and the vector x is carried to its new place.">
+        <text x="150" y="26" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="12" fill="#19212E">before</text>
+        <text x="400" y="26" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="12" fill="#19212E">after W</text>
+        <line x1="40" y1="270" x2="270" y2="270" stroke="#DBE2EA"/><line x1="80" y1="300" x2="80" y2="55" stroke="#DBE2EA"/>
+        <rect x="80" y="248" width="32" height="32" fill="#1763C7" fill-opacity="0.08" stroke="#6B7686" stroke-dasharray="3 3"/>
+        <line x1="80" y1="270" x2="112" y2="270" stroke="#1763C7" stroke-width="3"/><polygon points="112,270 104,266 104,274" fill="#1763C7"/><text x="116" y="288" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1763C7">e₁</text>
+        <line x1="80" y1="270" x2="80" y2="238" stroke="#0E6B53" stroke-width="3"/><polygon points="80,238 76,246 84,246" fill="#0E6B53"/><text x="60" y="232" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#0E6B53">e₂</text>
+        <line x1="80" y1="270" x2="112" y2="206" stroke="#B45309" stroke-width="3"/><polygon points="112,206 104,212 113,214" fill="#B45309"/><text x="116" y="206" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#B45309">x=(1,2)</text>
+        <line x1="360" y1="270" x2="510" y2="270" stroke="#DBE2EA"/><line x1="400" y1="300" x2="400" y2="55" stroke="#DBE2EA"/>
+        <polygon points="400,270 464,270 496,174 432,174" fill="#1763C7" fill-opacity="0.08" stroke="#6B7686" stroke-dasharray="3 3"/>
+        <line x1="400" y1="270" x2="464" y2="270" stroke="#1763C7" stroke-width="3"/><polygon points="464,270 456,266 456,274" fill="#1763C7"/><text x="444" y="288" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#1763C7">(2,0)</text>
+        <line x1="400" y1="270" x2="432" y2="174" stroke="#0E6B53" stroke-width="3"/><polygon points="432,174 426,182 434,183" fill="#0E6B53"/><text x="438" y="172" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#0E6B53">(1,3)</text>
+        <line x1="400" y1="270" x2="496" y2="78" stroke="#B45309" stroke-width="3"/><polygon points="496,78 488,84 497,86" fill="#B45309"/><text x="450" y="74" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#B45309">Wx=(4,6)</text>
+        <text x="270" y="326" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6B7686">columns = where e₁, e₂ land · Wx = 1·c₁ + 2·c₂</text>
+      </svg>
+      <figcaption>With W = [[2,1],[0,3]], the axis e₁ lands at (2,0) and e₂ at (1,3). The vector x = (1,2) is carried to (4,6).</figcaption>
+    </figure>
+    <details class="more"><summary>+ the worked numbers</summary><div class="disc-body">
+      <p>W = [[2,1],[0,3]], x = (1,2).</p>
+      <div class="eq">column reading: Wx = 1·(2,0) + 2·(1,3) = (4,6)<br>row reading:&nbsp;&nbsp;&nbsp; (2,1)·(1,2) = 4 ,&nbsp; (0,3)·(1,2) = 6 → (4,6)</div>
+      <p>Same vector, two stories. Rows tell you what each output coordinate measures; columns tell you what the whole map does to space.</p>
+    </div></details>
+    <details class="deep"><summary>+ go deeper: why columns must be the landing spots</summary><div class="disc-body">
+      <p>"Linear" means the map respects scaling and adding: T(a<span class="m">x</span>+b<span class="m">y</span>) = aT(<span class="m">x</span>)+bT(<span class="m">y</span>). Write <span class="m">x</span> in the basis, <span class="m">x</span> = &Sigma; x<sub>j</sub><span class="m">e</span><sub>j</sub>. Then</p>
+      <div class="eq">T(<span class="m">x</span>) = &Sigma;<sub>j</sub> x<sub>j</sub> T(<span class="m">e</span><sub>j</sub>) &nbsp;<span class="tag math">math</span></div>
+      <p>So the map is pinned down entirely by the vectors T(<span class="m">e</span><sub>j</sub>) — stack them as columns and you have the matrix. This is not a metaphor; it is forced.</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="m-compose">
+    <p class="eyebrow"><span class="marker">03</span> · Composition</p>
+    <h2>Multiplying matrices is doing one move after another</h2>
+    <div class="idea">
+      <p>Apply B then A, and the combined effect is the single matrix AB. That is all matrix multiplication is — composition of transformations. The famous "row times column" rule for the entries is not arbitrary; it is exactly what "do B, then A" works out to. The <button class="gref" data-term="identity">identity matrix</button> is the move that changes nothing.</p>
+    </div>
+    <details class="more"><summary>+ the worked numbers</summary><div class="disc-body">
+      <p>Take the shear A = [[1,0],[1,1]] applied after W = [[2,1],[0,3]] to x = (1,2).</p>
+      <div class="eq">step by step: A(Wx) = A(4,6) = (4, 4+6) = (4,10)<br>composed:&nbsp;&nbsp; AW = [[2,1],[2,4]] , then AW·x = (4,10) ✓</div>
+      <p>Order matters: WA = [[3,1],[3,3]] ≠ AW. Rotate-then-stretch is not stretch-then-rotate — which is why layer order in a network is not negotiable.</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="m-transpose">
+    <p class="eyebrow"><span class="marker">04</span> · A correction</p>
+    <h2>The transpose does not "flip" the transformation</h2>
+    <div class="idea">
+      <p>A common belief — that the <button class="gref" data-term="transpose">transpose</button> undoes or flips a matrix — is wrong, and worth fixing precisely. The transpose is the <b>adjoint</b>: it carries a dot-product question from the output space back into the input space. It equals the inverse <em>only</em> for pure rotations and reflections; for a general matrix it is a genuinely different map. This is also exactly why the backward pass in training multiplies by the transpose.</p>
+    </div>
+    <details class="deep"><summary>+ go deeper: the defining property and a counterexample</summary><div class="disc-body">
+      <div class="eq">(<span class="m">W</span><span class="m">x</span>) · <span class="m">y</span> = <span class="m">x</span> · (<span class="m">W</span><sup>T</sup><span class="m">y</span>) &nbsp;for all <span class="m">x</span>, <span class="m">y</span> &nbsp;<span class="tag math">math</span></div>
+      <p>That equality <em>is</em> what the transpose is for. For W = [[2,1],[0,3]], the transpose is [[2,0],[1,3]] while the inverse is [[½,−⅙],[0,⅓]] — nowhere near each other. Transpose and inverse are different objects. Hold "transpose flips/undoes" and you mispredict every non-rotation case, which in ML is almost all of them.</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="m-not">
+    <p class="eyebrow"><span class="marker">05</span> · Guardrails</p>
+    <h2>What a matrix is not</h2>
+    <div class="idea"><ul class="clean">
+      <li><b>Not a grid of numbers.</b> The grid is the transformation's coordinates in a chosen basis; change the basis and the entries change while the transformation is the same.</li>
+      <li><b>Not commutative.</b> AB ≠ BA in general, because composition is order-sensitive.</li>
+      <li><b>Transpose ≠ inverse.</b> Equal only for rotations and reflections; otherwise a different map entirely.</li>
+      <li><b>Wx + b is not linear.</b> It is <em>affine</em> — a linear map must send 0 to 0, and the +b is precisely the shift a pure transformation cannot do.</li>
+    </ul></div>
+  </section>
+
+  <section class="concept" id="m-assumption">
+    <p class="eyebrow"><span class="marker">06</span> · The fine print</p>
+    <h2>A matrix bends nothing — so you need nonlinearity</h2>
+    <div class="idea">
+      <p>A matrix performs only <em>linear</em> transformations: straight lines stay straight, the origin stays fixed, evenly spaced grid lines stay evenly spaced and parallel. It cannot curve space.</p>
+      <p>The consequence is sharp. Since two matrices multiplied are just another matrix, a stack of purely linear layers collapses into a single matrix and buys nothing. The nonlinearity placed between layers is what breaks that collapse and lets depth build genuinely new, curved shapes. That is the precise, unavoidable reason activation functions exist — the same wall you meet again in Part 4.</p>
+    </div>
+  </section>
+</article></template>
+<template id="tpl-t4"><article class="topic" id="t4" data-num="04" data-title="Counting directions">
+  <header class="topic-head">
+    <p class="eyebrow"><span class="marker">Part 04</span></p>
+    <h3 class="topic-title">Counting directions</h3>
+    <p class="lede">Independence, basis, and rank are one question asked three ways: how many genuinely distinct directions are really here?</p>
+  </header>
+
+  <section class="concept" id="r-problem">
+    <p class="eyebrow"><span class="marker">01</span> · The problem</p>
+    <h2>Nominal size lies</h2>
+    <div class="idea">
+      <p class="lead">A matrix has a thousand columns; a dataset has fifty features. But directions can be <b>redundant</b> — one a copy of another in different units, one a combination of the rest. The naive counts overstate how much is really going on.</p>
+      <p>We need to count the <em>genuine</em> directions, separate from the nominal size. Without it you cannot tell when a layer silently crushes information, nor when two features are secretly the same.</p>
+    </div>
+    <div class="question"><span class="q-label">The question it answers</span>How much real, non-redundant directional content is there — in a set of vectors, or in what a matrix produces?</div>
+    <details class="deep"><summary>+ go deeper: why redundancy breaks a model</summary><div class="disc-body">
+      <p>Suppose two input features are perfectly redundant — height in centimetres and the same height in inches. Then infinitely many weight settings give identical predictions (shift weight from one to the other and rescale). The fitting problem has <em>no unique solution</em>, the loss has a perfectly flat direction, and you have doubled parameters for zero added capacity. You cannot even detect this without a notion of independence.</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="r-three">
+    <p class="eyebrow"><span class="marker">02</span> · One idea, three names</p>
+    <h2>Independence, basis, rank</h2>
+    <div class="idea"><ul class="clean">
+      <li><b><button class="gref" data-term="independence">Linear independence</button></b> — the no-redundancy test: no vector in the set can be built from the others.</li>
+      <li><b>Basis</b> — the smallest non-redundant set that still <button class="gref" data-term="span">spans</button> the space (reaches everything); its size is the dimension.</li>
+      <li><b><button class="gref" data-term="rank">Rank</button></b> — that count applied to a matrix: how many independent directions its outputs actually reach.</li>
+    </ul>
+    <p>All three measure the same thing — the amount of genuine directional content. Independence asks "is there slack?", a basis is a slack-free complete set, rank is that count for what a matrix produces.</p></div>
+    <details class="deep"><summary>+ go deeper: why "zero only trivially" means "no redundancy"</summary><div class="disc-body">
+      <p>A set is independent when the only way to combine the vectors and land on zero is all-zero weights. Why does that capture redundancy? Suppose some <em>nonzero</em> combination gave zero, with coefficient c<sub>j</sub> ≠ 0. Then</p>
+      <div class="eq">c<sub>j</sub><span class="m">v</span><sub>j</sub> = −&Sigma;<sub>i≠j</sub> c<sub>i</sub><span class="m">v</span><sub>i</sub> &nbsp;⇒&nbsp; <span class="m">v</span><sub>j</sub> is built from the rest <span class="tag math">math</span></div>
+      <p>So "zero only trivially" is exactly "nobody is built from the others". The number of directions is the dimension, and every basis of a space has the same size — once k vectors span it, no independent set can exceed k.</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="r-collapse">
+    <p class="eyebrow"><span class="marker">03</span> · Worked example</p>
+    <h2>A full-looking matrix that secretly uses one direction</h2>
+    <div class="idea">
+      <p>Both matrices below are 2×2. One genuinely uses two directions; the other crushes the whole plane onto a single line. Same size, different <b>rank</b> — and that gap is the whole point.</p>
+    </div>
+    <figure>
+      <svg viewBox="0 0 520 340" role="img" aria-label="Left: a rank-2 matrix turns the unit square into a parallelogram filling the plane. Right: a rank-1 matrix flattens the square onto a line, and one input direction is sent to the origin.">
+        <text x="150" y="26" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="12" fill="#19212E">rank 2 — fills the plane</text>
+        <text x="400" y="26" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="12" fill="#19212E">rank 1 — collapses to a line</text>
+        <line x1="40" y1="270" x2="280" y2="270" stroke="#DBE2EA"/><line x1="90" y1="300" x2="90" y2="55" stroke="#DBE2EA"/>
+        <polygon points="90,270 142,270 168,192 116,192" fill="#1763C7" fill-opacity="0.12" stroke="#1763C7"/>
+        <line x1="90" y1="270" x2="142" y2="270" stroke="#1763C7" stroke-width="3"/><line x1="90" y1="270" x2="116" y2="192" stroke="#0E6B53" stroke-width="3"/>
+        <text x="150" y="232" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6B7686">area &gt; 0</text>
+        <line x1="400" y1="270" x2="510" y2="270" stroke="#DBE2EA"/><line x1="450" y1="300" x2="450" y2="55" stroke="#DBE2EA"/>
+        <line x1="450" y1="270" x2="528" y2="114" stroke="#6B7686" stroke-dasharray="5 5" opacity="0.5"/>
+        <line x1="450" y1="270" x2="476" y2="218" stroke="#1763C7" stroke-width="3"/><line x1="450" y1="270" x2="502" y2="166" stroke="#0E6B53" stroke-width="3"/>
+        <line x1="450" y1="270" x2="398" y2="244" stroke="#B45309" stroke-width="2" stroke-dasharray="3 3"/><polygon points="398,244 405,248 406,240" fill="#B45309"/>
+        <text x="392" y="240" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#B45309">(−2,1) → 0</text>
+        <text x="534" y="250" text-anchor="end" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6B7686">area = 0</text>
+        <text x="270" y="324" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="11" fill="#6B7686">rank = how many dimensions the output still fills</text>
+      </svg>
+      <figcaption>W = [[1,2],[2,4]] has dependent columns: (2,4) = 2·(1,2). So it flattens the plane onto one line — rank 1. The direction (−2,1) is destroyed.</figcaption>
+    </figure>
+    <details class="more"><summary>+ the worked numbers</summary><div class="disc-body">
+      <p>For W = [[1,2],[2,4]] and any x = (a,b):</p>
+      <div class="eq">Wx = (a+2b, 2a+4b) = (a+2b)·(1,2) — always a multiple of one arrow</div>
+      <p>So x=(3,1) → 5·(1,2), and x=(−2,1) → (0,0): that direction is annihilated. Its determinant is 1·4 − 2·2 = 0, confirming the collapse and that it has no inverse. The full-rank W=[[2,1],[0,3]] has determinant 6 and loses nothing.</p>
+    </div></details>
+    <details class="deep"><summary>+ go deeper: rank–nullity, the conservation law</summary><div class="disc-body">
+      <p>Every input direction either survives (counts toward <em>rank</em>, the dimension of the output reached) or is sent to zero (counts toward <em>nullity</em>). They always add to the input dimension. For our rank-1 W: rank 1 + nullity 1 = 2 = input dimension. ✓</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="r-not">
+    <p class="eyebrow"><span class="marker">04</span> · Guardrails</p>
+    <h2>What rank and independence are not</h2>
+    <div class="idea"><ul class="clean">
+      <li><b>Rank is not the size of the matrix.</b> A 1000×1000 matrix can have rank 1. Nominal size and genuine directions are different numbers.</li>
+      <li><b>Independent is not orthogonal.</b> (1,0) and (1,1) are independent but not perpendicular. Orthogonal implies independent, never the reverse.</li>
+      <li><b>A basis is not unique.</b> Many bases describe the same space; only the count (the dimension) is fixed.</li>
+      <li><b>Dependent is not equal.</b> (1,2) and (2,4) are not equal, but one is a scaling of the other — so they are dependent.</li>
+    </ul></div>
+  </section>
+
+  <section class="concept" id="r-connections">
+    <p class="eyebrow"><span class="marker">05</span> · Where it shows up</p>
+    <h2>Bottlenecks, PCA, and LoRA</h2>
+    <div class="idea">
+      <p>Rank is the dimension of what a layer can output, so it caps how much information flows through. A <b>bottleneck</b> or autoencoder deliberately lowers it to compress. <b>PCA</b> keeps the few directions carrying the most spread — the data's intrinsic dimension. And <b>LoRA</b>, the standard cheap fine-tuning method, adds a low-rank update because the change a model needs to adapt turns out to live in a tiny subspace. <span class="tag empirical">empirical</span></p>
+    </div>
+    <details class="deep"><summary>+ go deeper: why LoRA is cheap</summary><div class="disc-body">
+      <p>Instead of updating a d×d weight matrix (d² numbers), LoRA adds ΔW = BA where B is d×r and A is r×d for a tiny r — only 2dr numbers. With d = 4096 and r = 8 that is about 65,000 numbers instead of 17 million. It works because the adaptation lives in a low-rank subspace — an observed fact, not a mathematical guarantee.</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="r-assumption">
+    <p class="eyebrow"><span class="marker">06</span> · The fine print</p>
+    <h2>Real data is never exactly low rank</h2>
+    <div class="idea">
+      <p>Strict rank is a knife-edge. [[1,2],[2,4.0001]] is technically full rank, yet it is <em>effectively</em> rank 1. So in practice we use <button class="gref" data-term="svd">effective rank</button> — how many directions carry real magnitude, read off a matrix's singular values. ML lives in this approximate world, not the exact one.</p>
+      <p>And because these are <em>linear</em> notions, they see only flat structure. Data lying on a curve can fill every axis — full linear rank — while its true intrinsic dimension is 1. Linear rank overcounts curved structure, which is why nonlinear methods exist beyond PCA. The same linearity wall from Part 3, met from the other side.</p>
+    </div>
+  </section>
+</article></template>
+
+
+<script>
+(function(){
+  "use strict";
+  var TOPIC_ORDER = ["t1","t2","t3","t4"];  /* add new topic ids here */
+
+  var TERMS = {
+    dot:{name:"dot product",meaning:"One number measuring how much two vectors point the same way: multiply matching slots and add.",why:"Every comparison in ML needs a single, cheap, adjustable agreement score.",ex:"(1,2)·(3,1) = 1×3 + 2×1 = 5."},
+    proj:{name:"projection",meaning:"The shadow one vector casts onto another's direction.",why:"It is the geometric meaning of the dot product — agreement as overlap.",ex:"x's shadow on w has length w·x / |w|."},
+    cos:{name:"cosine similarity",meaning:"The dot product with both lengths divided out, leaving only the angle.",why:"To compare direction when size is noise (a long vs short document on one topic).",ex:"cos = a·b / (|a||b|); identical direction → 1."},
+    neuron:{name:"neuron (weights)",meaning:"A unit holding its own weight vector; it scores an input by a dot product, then shifts by a bias.",why:"It is the atom a whole network is built from.",ex:"output = w·x + b."},
+    feat:{name:"feature space",meaning:"A space whose axes are features or learned coordinates, not physical directions.",why:"It lets geometry stand in for meaning.",ex:"a word as a 300-number vector."},
+    thru:{name:"throughput",meaning:"Total work finished per second across parallel hardware — not the speed of one operation.",why:"Training is billions of multiply-adds; what matters is how many run at once.",ex:"a GPU runs a huge matrix multiply in a fraction of a second."},
+    kernel:{name:"kernel",meaning:"A similarity function equal to a dot product in some transformed space, computed without building that space.",why:"Data unsplittable in raw coordinates can become splittable after a warp.",ex:"(a·b)² is a dot product in a space of squared/cross features."},
+    rbf:{name:"RBF (radial basis function)",meaning:"A bump whose value depends only on distance from a centre — high nearby, fading away.",why:"To make a unit that fires for a neighbourhood, which a flat boundary can't.",ex:"exp(−‖a−b‖²): 1 at the centre, ≈0.01 at distance 3."},
+    identity:{name:"identity matrix",meaning:"The transformation that changes nothing; its columns are the basis vectors themselves.",why:"It is the do-nothing baseline (e.g. what a residual connection deviates from).",ex:"I·x = x for every x."},
+    transpose:{name:"transpose (adjoint)",meaning:"The map that carries a dot-product question from the output space back to the input space.",why:"It is what the backward pass multiplies by during training.",ex:"(Wx)·y = x·(Wᵀy) for all x, y."},
+    rank:{name:"rank",meaning:"The number of genuinely independent directions a matrix's outputs reach.",why:"It is the real dimensionality, separate from the nominal size.",ex:"a 2×2 matrix with one repeated column has rank 1."},
+    span:{name:"span",meaning:"Every point you can reach by scaling and adding a set of vectors.",why:"It defines what a set of directions can build.",ex:"span{(1,0)} is the whole horizontal line."},
+    independence:{name:"linear independence",meaning:"No vector in a set can be built from the others — the only combination giving zero is the all-zero one.",why:"Redundant directions waste capacity and break unique solutions.",ex:"(1,2) and (2,4) are dependent: the second is twice the first."},
+    svd:{name:"effective rank (SVD)",meaning:"How many directions carry real magnitude, read off a matrix's singular values.",why:"Real data is never exactly low rank, only approximately.",ex:"[[1,2],[2,4.0001]] is technically rank 2 but effectively rank 1."}
+  };
+
+  var host = document.getElementById("host");
+  var navList = document.getElementById("navList");
+  var hereLabel = document.getElementById("hereLabel");
+
+  /* ---- read metadata from templates WITHOUT mounting ---- */
+  var META = {};       /* topicId -> {num,title,sections:[{id,title}]} */
+  var SEC2TOPIC = {};   /* sectionId -> topicId */
+  TOPIC_ORDER.forEach(function(tid){
+    var tpl = document.getElementById("tpl-"+tid);
+    if(!tpl) return;
+    var art = tpl.content.querySelector("article.topic");
+    var secs = Array.prototype.map.call(art.querySelectorAll("section.concept"), function(s){
+      SEC2TOPIC[s.id] = tid;
+      var h = s.querySelector("h2");
+      return { id:s.id, title:h?h.textContent:s.id };
+    });
+    META[tid] = { num:art.dataset.num, title:art.dataset.title, sections:secs };
+  });
+
+  /* ---- sidebar (built once from META) ---- */
+  function buildNav(){
+    TOPIC_ORDER.forEach(function(tid){
+      var m = META[tid];
+      var group = document.createElement("div");
+      group.className = "topic-group"; group.dataset.topic = tid;
+      var btn = document.createElement("button");
+      btn.className = "topic-toggle";
+      btn.innerHTML = '<span class="tnum">'+m.num+'</span> '+m.title;
+      btn.addEventListener("click", function(){
+        if(!group.classList.contains("active")){ go(tid); }
+        group.classList.toggle("open");
+      });
+      group.appendChild(btn);
+      var ul = document.createElement("ul"); ul.className = "sec-list";
+      m.sections.forEach(function(sec){
+        var li = document.createElement("li");
+        var a = document.createElement("a");
+        a.textContent = sec.title; a.dataset.target = sec.id; a.tabIndex = 0;
+        a.addEventListener("click", function(){ go(sec.id); });
+        a.addEventListener("keydown", function(e){ if(e.key==="Enter") go(sec.id); });
+        li.appendChild(a); ul.appendChild(li);
+      });
+      group.appendChild(ul); navList.appendChild(group);
+    });
+    /* glossary entry */
+    var g = document.createElement("div"); g.className = "topic-group"; g.dataset.topic="glossary";
+    var gb = document.createElement("button"); gb.className="topic-toggle";
+    gb.innerHTML = '<span class="tnum">¶</span> Glossary';
+    gb.addEventListener("click", function(){ go("glossary"); });
+    g.appendChild(gb); navList.appendChild(g);
+  }
+  var navLinks = [];
+  function refreshNavLinks(){ navLinks = Array.prototype.slice.call(navList.querySelectorAll("a")); }
+
+  /* ---- mounting ---- */
+  var mounted = null, io = null;
+  function clearObserver(){ if(io){ io.disconnect(); io = null; } }
+
+  function mountTopic(tid){
+    if(mounted === tid) return;
+    clearObserver();
+    var tpl = document.getElementById("tpl-"+tid);
+    host.innerHTML = "";
+    host.appendChild(tpl.content.cloneNode(true));
+    /* prev / next */
+    var i = TOPIC_ORDER.indexOf(tid);
+    var prev = TOPIC_ORDER[i-1], next = TOPIC_ORDER[i+1];
+    var nav = document.createElement("nav"); nav.className = "prevnext";
+    nav.innerHTML =
+      (prev ? '<a class="pn prev" data-go="'+prev+'"><div class="dir">← previous</div><div class="ttl">'+META[prev].num+' '+META[prev].title+'</div></a>'
+            : '<span class="pn prev disabled"><div class="dir">← previous</div><div class="ttl">start</div></span>') +
+      (next ? '<a class="pn next" data-go="'+next+'"><div class="dir">next →</div><div class="ttl">'+META[next].num+' '+META[next].title+'</div></a>'
+            : '<a class="pn next" data-go="glossary"><div class="dir">next →</div><div class="ttl">¶ Glossary</div></a>');
+    host.querySelector("article.topic").appendChild(nav);
+    mounted = tid;
+    wireMounted();
+    observeSections();
+    setActiveTopic(tid);
+  }
+
+  function mountGlossary(){
+    clearObserver();
+    var art = document.createElement("article"); art.className="topic"; art.id="glossary-view";
+    var html = '<header class="topic-head"><p class="eyebrow"><span class="marker">Reference</span></p><h3 class="topic-title">Glossary</h3><p class="lede">Every term, defined once. Tap any dotted term in the text to see these inline.</p></header><section class="concept" id="glossary"><dl class="glossary">';
+    Object.keys(TERMS).forEach(function(k){
+      var t = TERMS[k];
+      html += '<dt id="g-'+k+'">'+t.name+'</dt><dd>'+t.meaning+' <span style="color:var(--muted)">'+t.ex+'</span></dd>';
+    });
+    html += '</dl></section>';
+    art.innerHTML = html;
+    host.innerHTML = ""; host.appendChild(art);
+    mounted = "glossary";
+    setActiveTopic("glossary");
+    hereLabel.textContent = "Glossary";
+  }
+
+  function renderHome(){
+    clearObserver(); mounted = null;
+    var html = '<section class="hero"><div class="reading" style="padding:0">'
+      + '<p class="eyebrow">A first-principles reference</p>'
+      + '<h1 class="title">The geometry of machine&nbsp;learning</h1>'
+      + '<p class="dek">Four ideas, each built on the last: a vector, the one operation that compares two of them, the matrices that move them, and the way to count what is really there. The aim is <b>meaning, not just formulas</b>.</p>'
+      + '<div class="howto"><b>How to read this.</b> The plain idea is always on the page. Tap <b>+ the worked numbers</b> or <b>+ go deeper</b> for more. Claims are tagged <span class="tag math">math</span> when forced, <span class="tag empirical">empirical</span> when reality decided, <span class="tag convention">convention</span> when a choice. Press <b>/</b> to search.</div>'
+      + '</div></section><div class="cards">';
+    TOPIC_ORDER.forEach(function(tid){
+      var m = META[tid];
+      html += '<a class="card" data-go="'+tid+'"><div class="c-num">PART '+m.num+'</div><div class="c-ttl">'+m.title+'</div><div class="c-sub">'+(m.sections[0]?m.sections[0].title:"")+'</div></a>';
+    });
+    html += '</div><footer>A first-principles series on the mathematics behind machine learning, for readers who want the meaning, not just the formula.</footer>';
+    host.innerHTML = '<div class="reading" style="padding:0">'+html+'</div>';
+    setActiveTopic(null);
+    hereLabel.textContent = "Home";
+    window.scrollTo(0,0);
+  }
+
+  /* ---- post-mount wiring (term popovers, internal go links) ---- */
+  function wireMounted(){
+    host.querySelectorAll(".gref").forEach(function(b){
+      b.addEventListener("click", function(e){ showTerm(b.dataset.term, e); });
+    });
+  }
+  host.addEventListener("click", function(e){
+    var g = e.target.closest("[data-go]");
+    if(g){ e.preventDefault(); go(g.dataset.go); }
+  });
+
+  /* ---- scrollspy within mounted topic ---- */
+  function observeSections(){
+    var secs = Array.prototype.slice.call(host.querySelectorAll("section.concept"));
+    io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if(e.isIntersecting) setActiveSection(e.target.id); });
+    }, { rootMargin:"-45% 0px -50% 0px", threshold:0 });
+    secs.forEach(function(s){ io.observe(s); });
+  }
+  function setActiveTopic(tid){
+    document.querySelectorAll(".topic-group").forEach(function(g){
+      var on = g.dataset.topic === tid;
+      g.classList.toggle("active", on);
+      if(on) g.classList.add("open");
+    });
+    if(tid && META[tid]) hereLabel.textContent = META[tid].num+" · "+META[tid].title;
+  }
+  function setActiveSection(id){
+    refreshNavLinks();
+    navLinks.forEach(function(a){ a.classList.toggle("active", a.dataset.target===id); });
+  }
+
+  /* ---- the single navigation entry point ---- */
+  function go(target){
+    closeSearch(); closeTerm();
+    if(!window.matchMedia("(min-width:720px)").matches) openDrawer(false);
+    if(target === "home"){ location.hash = ""; renderHome(); return; }
+    if(target === "glossary"){ location.hash = "#glossary"; return; }
+    if(META[target]){ location.hash = "#"+target; return; }      /* topic */
+    if(SEC2TOPIC[target]){ location.hash = "#"+target; return; }  /* section */
+  }
+
+  function applyHash(){
+    var id = (location.hash||"").replace(/^#/,"");
+    if(!id){ renderHome(); return; }
+    if(id === "glossary"){ mountGlossary(); window.scrollTo(0,0); return; }
+    if(META[id]){ mountTopic(id); window.scrollTo(0,0); return; }
+    if(SEC2TOPIC[id]){
+      mountTopic(SEC2TOPIC[id]);
+      var el = document.getElementById(id);
+      if(el) el.scrollIntoView();
+      setActiveSection(id);
+      return;
+    }
+    renderHome();
+  }
+  window.addEventListener("hashchange", applyHash);
+
+  /* ---- reading progress ---- */
+  var progress = document.getElementById("progress");
+  function onScroll(){ var h=document.documentElement; var max=h.scrollHeight-h.clientHeight; progress.style.width=(max>0?(h.scrollTop/max)*100:0)+"%"; }
+  window.addEventListener("scroll", onScroll, {passive:true});
+
+  /* ---- drawer ---- */
+  var sidenav=document.getElementById("sidenav"), backdrop=document.getElementById("backdrop"), menuBtn=document.getElementById("menuBtn");
+  function openDrawer(o){ sidenav.classList.toggle("open",o); backdrop.classList.toggle("show",o); menuBtn.setAttribute("aria-expanded",o?"true":"false"); }
+  menuBtn.addEventListener("click", function(){ openDrawer(!sidenav.classList.contains("open")); });
+
+  /* ---- term popover ---- */
+  var termPop=document.getElementById("termPop");
+  function showTerm(key,e){
+    var t=TERMS[key]; if(!t) return;
+    termPop.innerHTML = '<h4>'+t.name+'</h4><dl><dt>Meaning</dt><dd>'+t.meaning+'</dd><dt>Why</dt><dd>'+t.why+'</dd><dt>Example</dt><dd>'+t.ex+'</dd></dl>';
+    var y = Math.min(e.clientY+14, window.innerHeight-20);
+    termPop.style.top = y+"px";
+    termPop.classList.add("show"); backdrop.classList.add("show");
+  }
+  function closeTerm(){ termPop.classList.remove("show"); if(!searchPanel.classList.contains("show")) backdrop.classList.remove("show"); }
+
+  /* ---- search (index built once from templates) ---- */
+  var INDEX = [];
+  TOPIC_ORDER.forEach(function(tid){
+    var tpl=document.getElementById("tpl-"+tid);
+    Array.prototype.forEach.call(tpl.content.querySelectorAll("section.concept"), function(s){
+      var h=s.querySelector("h2");
+      INDEX.push({ id:s.id, title:h?h.textContent:s.id, topic:META[tid].num+" · "+META[tid].title,
+        text:(s.textContent||"").replace(/\s+/g," ").trim() });
+    });
+  });
+  var searchInput=document.getElementById("search"), searchPanel=document.getElementById("searchPanel"), kbdIdx=-1, tmr=null;
+  function closeSearch(){ searchPanel.classList.remove("show"); if(!termPop.classList.contains("show")) backdrop.classList.remove("show"); kbdIdx=-1; }
+  function snippet(text,q){ var i=text.toLowerCase().indexOf(q); if(i<0) return text.slice(0,140); var s=Math.max(0,i-40); return (s>0?"…":"")+text.slice(s,s+150); }
+  function runSearch(){
+    var q=searchInput.value.trim().toLowerCase();
+    if(q.length<2){ closeSearch(); return; }
+    var toks=q.split(/\s+/);
+    var res=INDEX.map(function(it){
+      var hay=(it.title+" "+it.text).toLowerCase();
+      if(!toks.every(function(t){return hay.indexOf(t)>=0;})) return null;
+      return {it:it, score:(it.title.toLowerCase().indexOf(q)>=0?100:0)+(it.text.toLowerCase().indexOf(q)>=0?5:0)};
+    }).filter(Boolean).sort(function(a,b){return b.score-a.score;}).slice(0,12);
+    searchPanel.innerHTML="";
+    if(!res.length){ searchPanel.innerHTML='<div class="hint">No matches for “'+q.replace(/</g,"&lt;")+'”.</div>'; }
+    else{
+      var head=document.createElement("div"); head.className="hint";
+      head.textContent=res.length+" result"+(res.length>1?"s":"")+"  ·  ↑↓ move · ↵ open · esc close";
+      searchPanel.appendChild(head);
+      res.forEach(function(r,n){
+        var a=document.createElement("a"); a.className="result"; a.dataset.target=r.it.id; a.dataset.n=n;
+        var top=document.createElement("div"); top.className="r-top"; top.textContent=r.it.topic;
+        var ttl=document.createElement("div"); ttl.className="r-ttl"; ttl.textContent=r.it.title;
+        var sn=document.createElement("div"); sn.className="r-snip"; sn.textContent=snippet(r.it.text,q);
+        a.appendChild(top); a.appendChild(ttl); a.appendChild(sn);
+        a.addEventListener("click", function(){ go(r.it.id); searchInput.value=""; });
+        searchPanel.appendChild(a);
+      });
+    }
+    searchPanel.classList.add("show"); backdrop.classList.add("show");
+  }
+  searchInput.addEventListener("input", function(){ clearTimeout(tmr); tmr=setTimeout(runSearch,110); });
+  searchInput.addEventListener("focus", function(){ if(searchInput.value.trim().length>=2) runSearch(); });
+  function moveKbd(d){ var items=searchPanel.querySelectorAll(".result"); if(!items.length) return;
+    if(kbdIdx>=0) items[kbdIdx].classList.remove("kbd"); kbdIdx=(kbdIdx+d+items.length)%items.length;
+    items[kbdIdx].classList.add("kbd"); items[kbdIdx].scrollIntoView({block:"nearest"}); }
+  document.addEventListener("keydown", function(e){
+    if(e.key==="/" && document.activeElement!==searchInput){ e.preventDefault(); searchInput.focus(); }
+    else if(e.key==="Escape"){ closeSearch(); closeTerm(); searchInput.blur(); }
+    else if(searchPanel.classList.contains("show")){
+      if(e.key==="ArrowDown"){ e.preventDefault(); moveKbd(1); }
+      else if(e.key==="ArrowUp"){ e.preventDefault(); moveKbd(-1); }
+      else if(e.key==="Enter" && kbdIdx>=0){ searchPanel.querySelectorAll(".result")[kbdIdx].click(); }
+    }
+  });
+  backdrop.addEventListener("click", function(){ closeSearch(); closeTerm(); openDrawer(false); });
+  document.getElementById("homeLink").addEventListener("click", function(){ go("home"); });
+
+  /* ---- boot ---- */
+  buildNav(); refreshNavLinks(); applyHash(); onScroll();
+})();
+</script>
+</body>
+</html>
