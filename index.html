@@ -349,6 +349,17 @@ footer{padding:2rem 0 4rem;color:var(--muted);font-size:.92rem}
       <p>So the quiet assumption is that <b>a good coordinate system already exists</b>. The whole job of representation learning is to <em>build</em> one — to bend the space until plain dot products mean what we want. The dot product is exactly as smart as the space it runs in, and not one bit more. <span class="tag empirical">empirical</span></p>
     </div>
   </section>
+
+  <section class="concept" id="v-test">
+    <p class="eyebrow"><span class="marker">✓</span> · Rebuild it from a blank page</p>
+    <h2>Test yourself</h2>
+    <div class="idea"><p>If you can answer these without looking, the concept is yours.</p></div>
+    <details class="more"><summary>+ show the three questions</summary><div class="disc-body"><ul class="clean">
+      <li><b>Reconstruct.</b> In plain words then in symbols: what does a single neuron compute, what geometric question is it asking, and what does it mean when its output is exactly zero?</li>
+      <li><b>Transfer.</b> "king" is a frequent word (large arrow), "monarchy" is rarer (small arrow), and they point almost the same way. Why would the raw dot product understate their similarity, what would you compute instead, and what does that alternative throw away?</li>
+      <li><b>What breaks.</b> An engineer feeds raw 784-pixel digit images straight into cosine similarity and gets poor matches. Using the hidden assumption above, why does the geometry fail — and what must happen to the space first?</li>
+    </ul></div></details>
+  </section>
 </article></template>
 <template id="tpl-t2"><article class="topic" id="t2" data-num="02" data-title="Why the dot product wins">
   <header class="topic-head">
@@ -468,6 +479,39 @@ footer{padding:2rem 0 4rem;color:var(--muted);font-size:.92rem}
       <p><b>The verdict, in one line:</b> the dot product is superior on throughput, gradient simplicity, and composability; inferior on pure-similarity interpretability (cosine wins) and in the small-data smooth regime (kernels win). Its superiority is contextual — it owns the large-scale, high-dimensional, GPU-trained world.</p>
     </div></details>
   </section>
+
+  <section class="concept" id="d-counterfactual">
+    <p class="eyebrow"><span class="marker">07</span> · The road not taken</p>
+    <h2>What if distance had won?</h2>
+    <div class="idea">
+      <p>This is the test of whether the choice did real work: imagine ML had been built on Euclidean distance as the primitive — the kernel/RBF road actually travelled in the 1990s–2000s. Three things downstream would look different.</p>
+    </div>
+    <details class="deep"><summary>+ go deeper: the alternate history</summary><div class="disc-body">
+      <p><b>The neuron would be a bump.</b> A <button class="gref" data-term="rbf">radial basis</button> unit fires when the input is <em>near</em> a centre and fades with distance — a localized bump, not a half-space. Networks would tile space with bumps instead of slicing it with flat boundaries, changing how regions are carved and how models extrapolate.</p>
+      <p><b>Attention would score by closeness</b>, not by <span class="m">Q</span>·<span class="m">K</span>. Distance-based attention exists and works; transformers chose the dot product for throughput and the clean gradient, not because distance is worse for relevance.</p>
+      <p><b>Hardware and scale.</b> The industry might have optimised silicon for fast distance/kernel evaluation rather than dense matrix multiply. The strong claim — that today's scale of models would then have been unreachable — is interpretive, but it has teeth: kernel methods cost <span class="m">O</span>(n²) in training examples and don't shard into dense multiplies, so the dot-product choice plausibly <em>enabled</em> the scale rather than merely accompanying it.</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="d-assumption">
+    <p class="eyebrow"><span class="marker">08</span> · The fine print</p>
+    <h2>What the dot product quietly assumes</h2>
+    <div class="idea">
+      <p>It assumes agreement is <b>linear and coordinate-wise multiplicative</b> — that the right way to score two vectors is to multiply matching slots and add. That only makes sense if the coordinates are meaningful, comparable axes. It fails loudly when features sit on wildly different scales (the big-unit feature dominates the sum regardless of relevance — hence normalization is mandatory), and it fails when the real relationship is non-linear in the raw coordinates.</p>
+      <p>The deepest failure: if similarity in your domain were <b>non-monotone in the inner product</b> — the best matches at some specific intermediate angle rather than at maximum alignment — the dot product as primitive would mislead, and a distance or kernel formulation would fit better.</p>
+    </div>
+  </section>
+
+  <section class="concept" id="d-test">
+    <p class="eyebrow"><span class="marker">✓</span> · Rebuild it from a blank page</p>
+    <h2>Test yourself</h2>
+    <div class="idea"><p>Defend the winner against its rivals.</p></div>
+    <details class="more"><summary>+ show the three questions</summary><div class="disc-body"><ul class="clean">
+      <li><b>Reconstruct.</b> Reproduce the identity showing Euclidean distance is built from the dot product, and use it to explain why that makes the dot product the more primitive object.</li>
+      <li><b>Why this, not that.</b> A colleague says: "Similarity obviously means closeness, so each unit should compute ‖w − x‖, not w·x — distance is more intuitive and is bounded below by zero." Make the strongest case for the dot product, then name the one regime where the colleague is right.</li>
+      <li><b>What breaks.</b> A retrieval system scores documents against a query by raw dot product over bag-of-word-count vectors, and long documents keep winning regardless of topic. Diagnose it (sections 05 and 08), state the minimal fix, and say what that fix sacrifices.</li>
+    </ul></div></details>
+  </section>
 </article></template>
 <template id="tpl-t3"><article class="topic" id="t3" data-num="03" data-title="Matrices as transformations">
   <header class="topic-head">
@@ -564,6 +608,31 @@ footer{padding:2rem 0 4rem;color:var(--muted);font-size:.92rem}
       <p>A matrix performs only <em>linear</em> transformations: straight lines stay straight, the origin stays fixed, evenly spaced grid lines stay evenly spaced and parallel. It cannot curve space.</p>
       <p>The consequence is sharp. Since two matrices multiplied are just another matrix, a stack of purely linear layers collapses into a single matrix and buys nothing. The nonlinearity placed between layers is what breaks that collapse and lets depth build genuinely new, curved shapes. That is the precise, unavoidable reason activation functions exist — the same wall you meet again in Part 4.</p>
     </div>
+  </section>
+
+  <section class="concept" id="m-connections">
+    <p class="eyebrow"><span class="marker">07</span> · Where it shows up</p>
+    <h2>One move, reused everywhere</h2>
+    <div class="idea">
+      <p>Seen as a transformation, the matrix becomes the joint behind most of the architecture. A <b>layer</b> is one transformation plus a shift. <b>Depth</b> is composition. <b>Backprop</b> runs it backward — the forward pass multiplies by <span class="m">W</span>, the gradient multiplies by <span class="m">W</span><sup>T</sup>. The <button class="gref" data-term="identity">identity</button> reappears as the <b>residual connection</b> that lets very deep networks train.</p>
+    </div>
+    <details class="deep"><summary>+ go deeper: backprop, attention, residuals, shape</summary><div class="disc-body">
+      <p><b>Backprop is the transpose.</b> The adjoint property says the backward pass asks, in input space, the question posed about the output. Check it: W=[[2,1],[0,3]], x=(1,2) gives Wx=(4,6); with y=(1,1), (Wx)·y = 10, and W<sup>T</sup>y = [[2,0],[1,3]]·(1,1) = (2,4), so x·(2,4) = 2 + 8 = 10 ✓ — the same number, by construction.</p>
+      <p><b>Attention.</b> The score matrix <span class="m">Q</span><span class="m">K</span><sup>T</sup> uses the transpose to make the shapes meet, so every query meets every key in one multiply.</p>
+      <p><b>Residual connections.</b> A block computes <span class="m">x</span> + F(<span class="m">x</span>) — the identity is the do-nothing baseline the block only has to deviate from, which keeps gradients flowing through great depth.</p>
+      <p><b>Shape is a tool.</b> An m×n matrix maps ℝ<sup>n</sup>→ℝ<sup>m</sup>: more rows than columns <em>expands</em> into a richer space; fewer rows <em>bottlenecks</em> into a compact embedding.</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="m-test">
+    <p class="eyebrow"><span class="marker">✓</span> · Rebuild it from a blank page</p>
+    <h2>Test yourself</h2>
+    <div class="idea"><p>Reconstruct the transformation, not just the arithmetic.</p></div>
+    <details class="more"><summary>+ show the three questions</summary><div class="disc-body"><ul class="clean">
+      <li><b>Reconstruct.</b> Starting only from the definition of a linear map, show why the columns of a matrix must be "where the basis vectors land", then say in one line what the rows mean instead.</li>
+      <li><b>Transfer.</b> You stack two linear layers with no nonlinearity between them, W₂(W₁x). Show this equals applying a single matrix, say which one, and state what that implies about how many distinct functions a purely-linear deep stack can compute versus one layer.</li>
+      <li><b>What breaks.</b> The XOR data — (0,0) and (1,1) in class A, (0,1) and (1,0) in class B — can't be separated by any single linear layer. Using the section 06 assumption, name the property of matrices that forbids it, and what must be added.</li>
+    </ul></div></details>
   </section>
 </article></template>
 <template id="tpl-t4"><article class="topic" id="t4" data-num="04" data-title="Counting directions">
@@ -665,6 +734,22 @@ footer{padding:2rem 0 4rem;color:var(--muted);font-size:.92rem}
       <p>Strict rank is a knife-edge. [[1,2],[2,4.0001]] is technically full rank, yet it is <em>effectively</em> rank 1. So in practice we use <button class="gref" data-term="svd">effective rank</button> — how many directions carry real magnitude, read off a matrix's singular values. ML lives in this approximate world, not the exact one.</p>
       <p>And because these are <em>linear</em> notions, they see only flat structure. Data lying on a curve can fill every axis — full linear rank — while its true intrinsic dimension is 1. Linear rank overcounts curved structure, which is why nonlinear methods exist beyond PCA. The same linearity wall from Part 3, met from the other side.</p>
     </div>
+    <details class="deep"><summary>+ go deeper: the formal definitions and two bounds</summary><div class="disc-body">
+      <p>Independence of {<span class="m">v</span><sub>1</sub>,…,<span class="m">v</span><sub>k</sub>}: &Sigma; c<sub>i</sub><span class="m">v</span><sub>i</sub> = 0 forces every c<sub>i</sub> = 0. <span class="tag math">math</span> &nbsp;Rank is the dimension of the column space — the maximum number of independent columns.</p>
+      <p><b>Bound:</b> rank(W) ≤ min(rows, cols) — you cannot have more independent columns than there are columns, nor more independent vectors than the output dimension allows. <span class="tag math">math</span></p>
+      <p><b>A surprising theorem, flagged honestly:</b> the number of independent columns always equals the number of independent rows (row rank = column rank). This is not obvious, and its proof is beyond scope here; what it claims is that "directions in the output" and "input directions that matter" come out to the same count.</p>
+    </div></details>
+  </section>
+
+  <section class="concept" id="r-test">
+    <p class="eyebrow"><span class="marker">✓</span> · Rebuild it from a blank page</p>
+    <h2>Test yourself</h2>
+    <div class="idea"><p>Count the genuine directions, not the nominal ones.</p></div>
+    <details class="more"><summary>+ show the three questions</summary><div class="disc-body"><ul class="clean">
+      <li><b>Reconstruct.</b> From "the only combination giving zero is the all-zero one", derive why a dependent set must contain a vector that is a combination of the others. Then say in one line each what a basis adds to independence and what rank measures about a matrix.</li>
+      <li><b>Transfer.</b> A dataset has three feature columns where column C is exactly column A plus column B. State the rank relative to its three columns, and explain — in terms of the weight vector — why a linear model has a whole direction of weight space giving identical predictions.</li>
+      <li><b>What breaks.</b> Points lie exactly on a circle in the 2-D plane. State the linear rank of the matrix whose rows are those points, state the true intrinsic dimension, and explain why linear rank cannot see the difference.</li>
+    </ul></div></details>
   </section>
 </article></template>
 
